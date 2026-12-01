@@ -89,6 +89,9 @@ describe("submitToIbmc retry", () => {
     const h1 = first.headers as Record<string, string>;
     const h2 = second.headers as Record<string, string>;
     expect(second.body).toBe(first.body);
+    // The form's allowed origins: IBMC refuses a call without a listed Origin.
+    expect(h1.Origin).toBe("https://quantsentry.com");
+    expect(h2.Origin).toBe("https://quantsentry.com");
     expect(h2["x-ibmc-webhook-id"]).toBe(EVENT_ID);
     expect(h1["x-ibmc-webhook-timestamp"]).toBe("1800000000");
     expect(h2["x-ibmc-webhook-timestamp"]).toBe("1800000007");

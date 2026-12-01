@@ -2,12 +2,19 @@ import "server-only";
 
 import { createHmac } from "node:crypto";
 
+import { SITE_URL } from "@/app/_seo/site";
+
 // IBMC CRM form ingestion. Test integration behind /demo2 only.
 //
-// Each IBMC form is a signed endpoint that accepts server-to-server calls:
-// with no allowed origins configured, any request carrying an Origin header is
-// refused. So the browser posts to /api/ibmc-lead and this module signs and
-// forwards. A server-side fetch sends no Origin header.
+// Each IBMC form is a signed endpoint. The browser posts to /api/ibmc-lead and
+// this module signs and forwards, so the signing secret never leaves the
+// server.
+//
+// The "QuantSentry – Book a Demo" form lists allowed origins (quantsentry.com
+// and www), and IBMC then refuses a request without a listed Origin
+// ("origin_not_allowed"). A server-side fetch sends none by default, so the
+// site's own origin is sent with every call. A form with no allowed origins
+// does the opposite and refuses any request that carries an Origin.
 //
 // Webhook contract v1 (confirmed by IBMC):
 //   x-ibmc-webhook-version    "v1"
@@ -34,6 +41,8 @@ const HEADER = {
 } as const;
 
 const VERSION = "v1";
+// Must be one of the form's "Allowed origins" in IBMC.
+const FORM_ORIGIN = new URL(SITE_URL).origin;
 const TIMEOUT_MS = 8_000;
 
 export type IbmcAttribution = Partial<
@@ -172,6 +181,7 @@ export async function submitToIbmc(payload: IbmcPayload, eventId: string): Promi
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
+        Origin: FORM_ORIGIN,
         [HEADER.version]: VERSION,
         [HEADER.timestamp]: String(timestamp),
         [HEADER.eventId]: eventId,
